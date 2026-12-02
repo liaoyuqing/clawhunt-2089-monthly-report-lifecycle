@@ -1,0 +1,30 @@
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+{
+  "now": "2026-12-02T09:00:00+08:00",
+  "generation_due": true,
+  "reminder_due": false,
+  "generated": [
+    {
+      "report_id": "503d25ce-7c13-4e17-84a8-ce9fd9d68e43",
+      "period": "2026-11",
+      "status": "draft",
+      "created": true
+    }
+  ],
+  "reminders": []
+}
+{
+  "now": "2026-12-07T09:30:00+08:00",
+  "generation_due": false,
+  "reminder_due": true,
+  "generated": [],
+  "reminders": [
+    {
+      "recipient": "reviewer.one",
+      "period": "2026-11",
+      "report_id": "503d25ce-7c13-4e17-84a8-ce9fd9d68e43",
+      "business_day": "2026-12-07"
+    }
+  ]
+}

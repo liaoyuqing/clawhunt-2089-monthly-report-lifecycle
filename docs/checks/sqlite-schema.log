@@ -1,0 +1,274 @@
+{
+  "backend": "sqlite",
+  "database": "./var/checks.db",
+  "tables": {
+    "alembic_version": {
+      "columns": [
+        {
+          "name": "version_num",
+          "type": "VARCHAR(32)",
+          "nullable": false
+        }
+      ],
+      "indexes": [],
+      "unique_constraints": []
+    },
+    "monthly_reports": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "org_id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "site_id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "family_id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "period_year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "period_month",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "period_start",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "period_end",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": false
+        },
+        {
+          "name": "conclusion",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "next_month_improvements",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "failure_modes",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "metrics",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "last_edited_by",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "last_edited_at",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "submitted_by",
+          "type": "VARCHAR(64)",
+          "nullable": true
+        },
+        {
+          "name": "submitted_at",
+          "type": "DATETIME",
+          "nullable": true
+        },
+        {
+          "name": "approved_by",
+          "type": "VARCHAR(64)",
+          "nullable": true
+        },
+        {
+          "name": "approved_at",
+          "type": "DATETIME",
+          "nullable": true
+        },
+        {
+          "name": "published_by",
+          "type": "VARCHAR(64)",
+          "nullable": true
+        },
+        {
+          "name": "published_at",
+          "type": "DATETIME",
+          "nullable": true
+        },
+        {
+          "name": "reject_reason",
+          "type": "TEXT",
+          "nullable": true
+        },
+        {
+          "name": "pdf_object_key",
+          "type": "VARCHAR(255)",
+          "nullable": true
+        },
+        {
+          "name": "supersedes_id",
+          "type": "CHAR(32)",
+          "nullable": true
+        },
+        {
+          "name": "superseded_by_id",
+          "type": "CHAR(32)",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "DATETIME",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        "ix_monthly_reports_org_period",
+        "ix_monthly_reports_status"
+      ],
+      "unique_constraints": [
+        "uq_monthly_reports_family_version"
+      ]
+    },
+    "notification_outbox": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(40)",
+          "nullable": false
+        },
+        {
+          "name": "recipient_id",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "report_id",
+          "type": "CHAR(32)",
+          "nullable": true
+        },
+        {
+          "name": "dedupe_key",
+          "type": "VARCHAR(120)",
+          "nullable": true
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false
+        }
+      ],
+      "indexes": [],
+      "unique_constraints": [
+        "uq_notification_outbox_dedupe"
+      ]
+    },
+    "report_revisions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "report_id",
+          "type": "CHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "revision_no",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "editor_id",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "edited_at",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "change_note",
+          "type": "VARCHAR(500)",
+          "nullable": true
+        },
+        {
+          "name": "before_payload",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "after_payload",
+          "type": "JSON",
+          "nullable": false
+        }
+      ],
+      "indexes": [],
+      "unique_constraints": [
+        "uq_report_revisions_report_no"
+      ]
+    }
+  }
+}
