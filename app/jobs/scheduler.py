@@ -31,9 +31,9 @@ def generation_is_due(local: datetime, already_ran: bool = False) -> bool:
 
 
 def reminder_is_due(local: datetime) -> bool:
-    """Reminders start on the 5th business day of the current month."""
+    """The reminder belongs to the 5th business day of the current month."""
     fifth = fifth_business_day(local.year, local.month)
-    return local.date() > fifth or (local.date() == fifth and local.hour >= 9)
+    return local.date() == fifth and local.hour >= 9
 
 
 def run_generation(db: Session, now: datetime, force: bool = False) -> list[dict]:

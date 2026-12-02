@@ -1,5 +1,13 @@
-INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+python : INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+At line:6 char:1
++ python -m alembic upgrade head 2>&1 | Tee-Object -FilePath $log | Out ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO  [alembic....mpl SQLiteImpl.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
 INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_monthly_reports, Create monthly reports, report revisions, t
+he notification outbox and the job ledger.
 {
   "now": "2026-12-02T09:00:00+08:00",
   "generation_due": true,
@@ -7,7 +15,7 @@ INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
   "reminder_due": false,
   "generated": [
     {
-      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
+      "report_id": "0b0d2331-ca82-4f3c-b6cd-b4104f6ba760",
       "period": "2026-11",
       "status": "draft",
       "created": true
@@ -33,7 +41,7 @@ INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
     {
       "recipient": "reviewer.one",
       "period": "2026-11",
-      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
+      "report_id": "0b0d2331-ca82-4f3c-b6cd-b4104f6ba760",
       "business_day": "2026-12-07"
     }
   ]
@@ -42,21 +50,14 @@ INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
   "now": "2026-12-08T10:00:00+08:00",
   "generation_due": true,
   "generation_ran_before": true,
-  "reminder_due": true,
+  "reminder_due": false,
   "generated": [
     {
-      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
+      "report_id": "0b0d2331-ca82-4f3c-b6cd-b4104f6ba760",
       "period": "2026-11",
       "status": "draft",
       "created": false
     }
   ],
-  "reminders": [
-    {
-      "recipient": "reviewer.one",
-      "period": "2026-11",
-      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
-      "business_day": "2026-12-08"
-    }
-  ]
+  "reminders": []
 }

@@ -43,3 +43,16 @@ def test_no_reminder_when_previous_month_is_published(client, db):
     publish_report(client, db, report.id)
     sent = run_reminders(db, datetime(2026, 12, 7, 10, 0, tzinfo=CST))
     assert sent == []
+
+def test_no_reminder_after_the_fifth_business_day(db):
+    run_due(db, datetime(2026, 12, 2, 9, 0, tzinfo=CST))
+    late = run_reminders(db, datetime(2026, 12, 8, 9, 30, tzinfo=CST))
+    assert late == []
+    assert (
+        db.scalar(
+            select(func.count())
+            .select_from(NotificationOutbox)
+            .where(NotificationOutbox.kind == "report_overdue")
+        )
+        == 0
+    )

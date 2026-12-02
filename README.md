@@ -45,7 +45,7 @@ app/
     export_openapi.py      导出 docs/openapi.json
     schema_report.py       打印当前库的表/列/索引（迁移取证）
 alembic/versions/0001_monthly_reports.py   四张表与索引的迁移
-tests/                     pytest（39 个用例）
+tests/                     pytest（40 个用例）
 docs/openapi.json          OpenAPI 3.1 描述（脚本导出）
 docs/checks/               真实运行日志（SQLite / PostgreSQL 16 / CLI / 版本）
 ```
@@ -97,7 +97,7 @@ python -m app.jobs.reminder --now 2026-12-07T09:30:00+08:00
 30 9 * * *  cd <project> && python -m app.jobs.reminder
 ```
 
-`monthly_report` 与 `reminder` 都是幂等 tick：同一个月重复执行不会生成第二份 v1；提醒按「组织 + 期间 + 日期」去重。
+`monthly_report` 与 `reminder` 都是幂等 tick：同一个月重复执行不会生成第二份 v1；提醒只在第 5 个工作日当天写一次，按「组织 + 期间 + 日期」去重。
 
 ## 3. 状态机
 
@@ -214,7 +214,7 @@ revision = ReportRevision(
 - 数据截止：`previous_month_period()` 取当月 1 日 00:00（+08:00）减 1 秒，再回到该月 1 日 00:00。因此 2026-12-02 生成的是 2026-11，`period_end = 2026-11-30T23:59:59+08:00`。
 - 幂等：两层。调度层用 `job_runs` 账本记录本期已执行；数据层按 `org + period_year + period_month + version=1` 查重，已有则 `created=false`。
 - 通知桩：写 `notification_outbox(kind=report_review_requested)`，收件人来自 `REPORT_REVIEWERS`（逗号分隔，默认 `reviewer.one`），同一报告同一审阅人只写一次。
-- 提醒判据：当月第 5 个工作日（跳过周末与 `HOLIDAYS` 桩）09:00 起，若上月月报的最新版本不是 `published`，按「组织 + 期间 + 日期」写 `report_overdue`；当日内重复 tick 不重复写。
+- 提醒判据：仅在当月第 5 个工作日（跳过周末与 `HOLIDAYS` 桩）09:00 之后，若上月月报的最新版本不是 `published`，按「组织 + 期间 + 日期」写 `report_overdue`；该日重复 tick 不重复写，其余日期不发。
 
 全部时间参数都显式传入 `run_due(db, now)` / `run_reminders(db, now)`，测试与 CLI 均不读取真实系统日期。
 
@@ -255,7 +255,7 @@ revision = ReportRevision(
 
 ## 8. 测试
 
-39 个用例，SQLite 与 PostgreSQL 16 各跑一遍；日志在 `docs/checks/`。
+40 个用例，SQLite 与 PostgreSQL 16 各跑一遍；日志在 `docs/checks/`。
 
 ```bash
 # SQLite（默认，零外部依赖）
@@ -280,11 +280,11 @@ python -m pytest -v
 
 | 文件 | 内容 |
 | --- | --- |
-| `docs/checks/sqlite-pytest.log` | SQLite 全量用例，`36 passed` |
-| `docs/checks/postgres16-pytest.log` | PostgreSQL 16.16 全量用例，`36 passed` |
+| `docs/checks/sqlite-pytest.log` | SQLite 全量用例，`40 passed` |
+| `docs/checks/postgres16-pytest.log` | PostgreSQL 16.16 全量用例，`40 passed` |
 | `docs/checks/sqlite-alembic.log` / `postgres16-alembic.log` | 迁移从空库到 head 的真实输出 |
 | `docs/checks/sqlite-schema.log` / `postgres16-schema.log` | 迁移后的表、列、索引 |
-| `docs/checks/ac4-job-cli.log` | 定时任务 CLI 在注入时间下的两次真实输出（生成 + 提醒） |
+| `docs/checks/ac4-job-cli.log` | 定时任务 CLI 在注入时间下的四次真实输出（09:00 生成、11:30 跳过、12-07 提醒、12-08 --force 补跑） |
 | `docs/checks/versions.log` | 运行时与依赖版本 |
 | `docs/checks/openapi-export.log` | OpenAPI 导出结果（11 条路径） |
 

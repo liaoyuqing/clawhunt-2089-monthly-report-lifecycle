@@ -2,11 +2,12 @@
 
 ## 1. 数据模型
 
-三张表，全部由 `alembic/versions/0001_monthly_reports.py` 建立：
+四张表，全部由 `alembic/versions/0001_monthly_reports.py` 建立：
 
 - `monthly_reports`：一份月报的一个版本。业务字段含 `id(UUID)`、`org_id`、`site_id`、`family_id`、`version`、`period_year/month`、`period_start/end`、`status`、`conclusion`、`next_month_improvements`、`failure_modes(JSONB)`、`metrics(JSONB)`、编辑/提交/审批/发布审计列、`reject_reason`、`pdf_object_key`、`supersedes_id`、`superseded_by_id`，以及 `created_at/created_by/updated_at/deleted_at`。
 - `report_revisions`：`report_id + revision_no` 唯一，保存编辑前后的三个可编辑字段快照与 `change_note`。
 - `notification_outbox`：站内通知桩的待投递队列，`dedupe_key` 唯一。
+- `job_runs`：定时任务账本，主键形如 `generation:2026-11`，记录 `kind/period/ran_at/detail`，使同一期间的生成 tick 只入账一次。
 
 `family_id` 把同一期间的多个版本串起来；`(family_id, version)` 唯一，保证并发补正也不会生成重复版本号。
 
@@ -47,7 +48,7 @@
 
 生成：2 日 09:00 的 tick 由 `generation_is_due(local, already_ran)` 判断，`already_ran` 来自 `job_runs` 账本（键 `generation:{yyyy-mm}`）。2 日 09:00 之后的第一次 tick 执行生成并记账，同一天的后续 tick（cron 重试、手工重跑）直接跳过；非 2 日不自动生成，运维补跑必须显式加 `--force`。数据层仍按 `org + period + version=1` 幂等，账本与查重互为兜底。
 
-提醒：`today >= 当月第 5 个工作日`，且当天 09:00 之后；第 5 个工作日由 `nth_business_day` 计算（跳过周末与可注入的节假日）。判据按「上月月报的最新版本是否 published」判断，避免 v2 草稿被误判为已发布。
+提醒：`today == 当月第 5 个工作日`，且当天 09:00 之后（其余日期不发）；第 5 个工作日由 `nth_business_day` 计算（跳过周末与可注入的节假日）。判据按「上月月报的最新版本是否 published」判断，避免 v2 草稿被误判为已发布。
 
 ## 7. 权限与数据范围
 
