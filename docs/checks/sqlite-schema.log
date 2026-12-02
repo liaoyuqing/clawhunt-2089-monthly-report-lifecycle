@@ -13,6 +13,37 @@
       "indexes": [],
       "unique_constraints": []
     },
+    "job_runs": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "VARCHAR(120)",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(40)",
+          "nullable": false
+        },
+        {
+          "name": "period",
+          "type": "VARCHAR(20)",
+          "nullable": false
+        },
+        {
+          "name": "ran_at",
+          "type": "DATETIME",
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "type": "JSON",
+          "nullable": false
+        }
+      ],
+      "indexes": [],
+      "unique_constraints": []
+    },
     "monthly_reports": {
       "columns": [
         {

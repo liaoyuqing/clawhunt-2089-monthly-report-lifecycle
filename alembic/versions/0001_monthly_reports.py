@@ -1,4 +1,4 @@
-"""Create monthly reports, report revisions and the notification outbox."""
+"""Create monthly reports, report revisions, the notification outbox and the job ledger."""
 from __future__ import annotations
 
 from alembic import op
@@ -85,8 +85,19 @@ def upgrade() -> None:
         sa.UniqueConstraint("dedupe_key", name="uq_notification_outbox_dedupe"),
     )
 
+    op.create_table(
+        "job_runs",
+        sa.Column("key", sa.String(length=120), nullable=False),
+        sa.Column("kind", sa.String(length=40), nullable=False),
+        sa.Column("period", sa.String(length=20), nullable=False),
+        sa.Column("ran_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("detail", JSONType, nullable=False),
+        sa.PrimaryKeyConstraint("key"),
+    )
+
 
 def downgrade() -> None:
+    op.drop_table("job_runs")
     op.drop_table("notification_outbox")
     op.drop_table("report_revisions")
     op.drop_index("ix_monthly_reports_status", table_name="monthly_reports")

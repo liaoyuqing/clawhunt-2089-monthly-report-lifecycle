@@ -59,6 +59,13 @@ def approve(db: Session, report: MonthlyReport, user_id: str) -> MonthlyReport:
             "The approver must not be the last editor of this report.",
             details={"last_edited_by": report.last_edited_by},
         )
+    if report.submitted_by == user_id:
+        raise ApiError(
+            403,
+            "approver_is_submitter",
+            "The approver must not be the submitter of this report.",
+            details={"submitted_by": report.submitted_by},
+        )
     report.status = "approved"
     report.approved_by = user_id
     report.approved_at = clock_now()

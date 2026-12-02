@@ -3,10 +3,11 @@ INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
 {
   "now": "2026-12-02T09:00:00+08:00",
   "generation_due": true,
+  "generation_ran_before": false,
   "reminder_due": false,
   "generated": [
     {
-      "report_id": "503d25ce-7c13-4e17-84a8-ce9fd9d68e43",
+      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
       "period": "2026-11",
       "status": "draft",
       "created": true
@@ -15,16 +16,47 @@ INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
   "reminders": []
 }
 {
+  "now": "2026-12-02T11:30:00+08:00",
+  "generation_due": false,
+  "generation_ran_before": true,
+  "reminder_due": false,
+  "generated": [],
+  "reminders": []
+}
+{
   "now": "2026-12-07T09:30:00+08:00",
   "generation_due": false,
+  "generation_ran_before": true,
   "reminder_due": true,
   "generated": [],
   "reminders": [
     {
       "recipient": "reviewer.one",
       "period": "2026-11",
-      "report_id": "503d25ce-7c13-4e17-84a8-ce9fd9d68e43",
+      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
       "business_day": "2026-12-07"
+    }
+  ]
+}
+{
+  "now": "2026-12-08T10:00:00+08:00",
+  "generation_due": true,
+  "generation_ran_before": true,
+  "reminder_due": true,
+  "generated": [
+    {
+      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
+      "period": "2026-11",
+      "status": "draft",
+      "created": false
+    }
+  ],
+  "reminders": [
+    {
+      "recipient": "reviewer.one",
+      "period": "2026-11",
+      "report_id": "e6b1ecbd-b0c8-4954-bc16-33288749f34b",
+      "business_day": "2026-12-08"
     }
   ]
 }

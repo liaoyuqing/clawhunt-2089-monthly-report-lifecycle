@@ -45,13 +45,15 @@
 
 ## 6. 定时判据
 
-生成：`local.day == 2 and local.hour >= 9`。判据用「≥ 09:00」而不是「== 09:00」，这样 09:05 的补跑仍会生成，且靠幂等避免重复。
+生成：2 日 09:00 的 tick 由 `generation_is_due(local, already_ran)` 判断，`already_ran` 来自 `job_runs` 账本（键 `generation:{yyyy-mm}`）。2 日 09:00 之后的第一次 tick 执行生成并记账，同一天的后续 tick（cron 重试、手工重跑）直接跳过；非 2 日不自动生成，运维补跑必须显式加 `--force`。数据层仍按 `org + period + version=1` 幂等，账本与查重互为兜底。
 
 提醒：`today >= 当月第 5 个工作日`，且当天 09:00 之后；第 5 个工作日由 `nth_business_day` 计算（跳过周末与可注入的节假日）。判据按「上月月报的最新版本是否 published」判断，避免 v2 草稿被误判为已发布。
 
 ## 7. 权限与数据范围
 
 `get_principal` 是 S2-IAM 的替换点：从 `X-User-Id`、`X-Permissions`、`X-Org-Id` 构造主体。所有查询强制 `org_id == principal.org_id`，跨组织一律 404，不泄露存在性。
+
+审批是四眼原则：`approve` 需要 `eval.report.approve`，且审批人不能等于 `last_edited_by`（内容最后编辑人），也不能等于 `submitted_by`（提交人）。状态迁移只写流程字段，不改 `last_edited_by`，避免把内容编辑者从审计面里洗掉。
 
 ## 8. 测试策略
 

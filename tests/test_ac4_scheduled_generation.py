@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from app.db import get_session_factory
 from app.jobs.scheduler import run_due
-from app.models import MonthlyReport, NotificationOutbox
+from app.models import JobRun, MonthlyReport, NotificationOutbox
 from app.timeutil import CST, iso_cst, previous_month_period
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,10 +50,29 @@ def test_ac4_second_tick_is_idempotent(db):
     now = datetime(2026, 12, 2, 9, 0, tzinfo=CST)
     run_due(db, now)
     again = run_due(db, datetime(2026, 12, 2, 11, 30, tzinfo=CST))
-    assert again["generation_due"] is True
-    assert again["generated"][0]["created"] is False
+    assert again["generation_due"] is False
+    assert again["generation_ran_before"] is True
+    assert again["generated"] == []
     count = db.scalar(select(func.count()).select_from(MonthlyReport))
     assert count == 1
+    ledger = db.get(JobRun, "generation:2026-11")
+    assert ledger is not None
+    assert ledger.kind == "generation"
+
+
+def test_ac4_later_day_is_not_the_scheduled_moment(db):
+    result = run_due(db, datetime(2026, 12, 3, 9, 0, tzinfo=CST))
+    assert result["generation_due"] is False
+    assert result["generated"] == []
+    assert db.scalar(select(func.count()).select_from(MonthlyReport)) == 0
+
+
+def test_ac4_force_reruns_after_ledger(db):
+    run_due(db, datetime(2026, 12, 2, 9, 0, tzinfo=CST))
+    forced = run_due(db, datetime(2026, 12, 8, 15, 0, tzinfo=CST), force=True)
+    assert forced["generation_due"] is True
+    assert forced["generated"][0]["created"] is False
+    assert db.scalar(select(func.count()).select_from(MonthlyReport)) == 1
 
 
 def test_ac4_before_nine_no_generation(db):

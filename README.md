@@ -21,7 +21,7 @@ app/
   db.py                    引擎与会话（SQLite 自动建目录）
   timeutil.py              UTC+08:00 业务时间、上月区间、第 N 个工作日
   clock.py                 可注入时钟（contextvar）
-  models.py                monthly_reports / report_revisions / notification_outbox
+  models.py                monthly_reports / report_revisions / notification_outbox / job_runs
   schemas.py               响应模型
   deps.py                  S2-IAM 桩（X-User-Id / X-Permissions / X-Org-Id）
   errors.py                统一错误体 {code, message, details?}
@@ -44,8 +44,8 @@ app/
   scripts/
     export_openapi.py      导出 docs/openapi.json
     schema_report.py       打印当前库的表/列/索引（迁移取证）
-alembic/versions/0001_monthly_reports.py   三张表与索引的迁移
-tests/                     pytest（36 个用例）
+alembic/versions/0001_monthly_reports.py   四张表与索引的迁移
+tests/                     pytest（39 个用例）
 docs/openapi.json          OpenAPI 3.1 描述（脚本导出）
 docs/checks/               真实运行日志（SQLite / PostgreSQL 16 / CLI / 版本）
 ```
@@ -167,12 +167,16 @@ def approve(db, report, user_id):
     _require_status(report, "approve")
     if report.last_edited_by == user_id:
         raise ApiError(403, "approver_is_last_editor", ...)
+    if report.submitted_by == user_id:
+        raise ApiError(403, "approver_is_submitter", ...)
     report.status = "approved"
     report.approved_by = user_id
     report.approved_at = clock_now()
 ```
 
 权限在接口层先校验：`principal.require("eval.report.approve")`，缺失返回 403 `permission_denied`。
+
+状态迁移只写 `submitted_by / approved_by / published_by / reject_reason` 等流程字段，不覆盖 `last_edited_by`；因此「编辑 → 提交 → 审批」链路上，内容编辑者与提交人都不能成为审批人：审批人等于 `last_edited_by` 返回 403 `approver_is_last_editor`，等于 `submitted_by` 返回 403 `approver_is_submitter`。
 
 ### 4.3 修订记录
 
@@ -206,9 +210,9 @@ revision = ReportRevision(
 
 ## 5. 定时生成与逾期提醒
 
-- 生成判据：`local.day == 2 and local.hour >= 9`（`app/jobs/scheduler.py:generation_is_due`）。
+- 生成判据：`generation_is_due(local, already_ran)` 即 `not already_ran and local.day == 2 and local.hour >= 9`（`app/jobs/scheduler.py`）。`already_ran` 读自 `job_runs` 账本（键 `generation:{yyyy-mm}`）：2 日 09:00 后的第一次 tick 执行生成，后续 tick 直接跳过；非 2 日不自动生成，漏跑时用 `--force` 显式补跑。
 - 数据截止：`previous_month_period()` 取当月 1 日 00:00（+08:00）减 1 秒，再回到该月 1 日 00:00。因此 2026-12-02 生成的是 2026-11，`period_end = 2026-11-30T23:59:59+08:00`。
-- 幂等：按 `org + period_year + period_month + version=1` 查重；已有则 `created=false`。
+- 幂等：两层。调度层用 `job_runs` 账本记录本期已执行；数据层按 `org + period_year + period_month + version=1` 查重，已有则 `created=false`。
 - 通知桩：写 `notification_outbox(kind=report_review_requested)`，收件人来自 `REPORT_REVIEWERS`（逗号分隔，默认 `reviewer.one`），同一报告同一审阅人只写一次。
 - 提醒判据：当月第 5 个工作日（跳过周末与 `HOLIDAYS` 桩）09:00 起，若上月月报的最新版本不是 `published`，按「组织 + 期间 + 日期」写 `report_overdue`；当日内重复 tick 不重复写。
 
@@ -223,6 +227,7 @@ revision = ReportRevision(
 | 401 | `unauthenticated` | 缺少 `X-User-Id` |
 | 403 | `permission_denied` | 缺少 `eval.report.approve` |
 | 403 | `approver_is_last_editor` | 审批人 = 最后编辑人 |
+| 403 | `approver_is_submitter` | 审批人 = 该版本提交人 |
 | 404 | `report_not_found` | 不存在、已软删或跨组织 |
 | 404 | `pdf_not_found` | 未发布或归档文件缺失 |
 | 409 | `report_published_readonly` | 已发布月报 PATCH |
@@ -250,7 +255,7 @@ revision = ReportRevision(
 
 ## 8. 测试
 
-36 个用例，SQLite 与 PostgreSQL 16 各跑一遍；日志在 `docs/checks/`。
+39 个用例，SQLite 与 PostgreSQL 16 各跑一遍；日志在 `docs/checks/`。
 
 ```bash
 # SQLite（默认，零外部依赖）
@@ -267,7 +272,7 @@ python -m pytest -v
 | AC1 PATCH 数字 422 | `tests/test_ac1_patch_returns_422.py` | `metrics`/`total_cases`/失败模式 `occurrences` 均 422 `data_table_readonly`；结论与名称/说明可改且数字不变 |
 | AC2 最后编辑人 approve 403 | `tests/test_ac2_approver_returns_403.py` | 403 `approver_is_last_editor`，状态仍 `in_review`；换人且有权限则 200；无权限 403 |
 | AC3 发布后 PATCH 409，v1/v2 可查 | `tests/test_ac3_published_and_correction.py` | 409 `report_published_readonly`；更正版 v2 `data_revision=2`；v1/v2 均 200，`superseded_by_id` 回写，`latest_only` 只留 v2 |
-| AC4 冻结时间 2 日 09:00 生成上月 draft | `tests/test_ac4_scheduled_generation.py` | `run_due(2026-12-02T09:00+08:00)` 生成 2026-11 `draft`，`period_end=2026-11-30T23:59:59+08:00`；08:59 不生成；重复 tick 不重复；跨年与 2 月闰年边界；CLI `--now` 子进程实跑 |
+| AC4 冻结时间 2 日 09:00 生成上月 draft | `tests/test_ac4_scheduled_generation.py` | `run_due(2026-12-02T09:00+08:00)` 生成 2026-11 `draft`，`period_end=2026-11-30T23:59:59+08:00`；08:59 不生成；11:30 的第二次 tick 因 `job_runs` 账本不再生成（`generation_due=false`）；非 2 日不生成；`--force` 显式补跑；跨年与 2 月闰年边界；CLI `--now` 子进程实跑 |
 
 另有：生命周期与错误体（`test_lifecycle.py`）、修订记录（`test_revisions.py`）、第 5 个工作日提醒（`test_reminders.py`）、PDF 与存储（`test_pdf_and_storage.py`）、OpenAPI 导出（`test_openapi.py`）、迁移建表（`test_schema.py`）。
 
@@ -285,7 +290,7 @@ python -m pytest -v
 
 ## 10. 已知边界
 
-- 定时器本身不自带守护进程：仓库提供幂等 tick 入口，由外部 cron / 调度平台按 +08:00 触发；漏跑一天不会补生成历史月份。
+- 定时器本身不自带守护进程：仓库提供幂等 tick 入口，由外部 cron / 调度平台按 +08:00 触发；漏跑时用 `--force` 显式补跑，不会在非 2 日静默生成。
 - 通知与对象存储均为桩：只落库/落本地目录，不向站外发送，也不依赖云账号。
 - PDF 使用 CID 字体引用（不嵌入字形）；部分阅读器会用替代字体显示中文。无 `reportlab` 时回退到内置拉丁字体，中文结论不进入 PDF 正文（接口与数据库中的中文不受影响）。
 - 评测数据源是确定性伪随机桩，数字仅用于演示流程；生产按 `metrics_source` 的对接说明替换。

@@ -39,6 +39,21 @@ def test_ac2_different_approver_with_permission_succeeds(client, db):
     assert body["approved_by"] == "reviewer.two"
 
 
+def test_ac2_submitter_cannot_approve_own_submission(client, db):
+    report = make_report(db)
+    path = f"/api/eval/monthly-reports/{report.id}"
+    edited = client.patch(path, json={"conclusion": "已编辑"}, headers=auth("editor.one"))
+    assert edited.status_code == 200, edited.text
+    submitted = client.post(path + "/submit", headers=auth("editor.two"))
+    assert submitted.status_code == 200, submitted.text
+    response = client.post(
+        path + "/approve",
+        headers=auth("editor.two", APPROVE_PERMISSION),
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "approver_is_submitter"
+
+
 def test_ac2_approve_without_permission_returns_403(client, db):
     report = make_report(db)
     path = _to_in_review(client, report.id)

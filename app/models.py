@@ -114,3 +114,17 @@ class NotificationOutbox(Base):
     __table_args__ = (
         UniqueConstraint("dedupe_key", name="uq_notification_outbox_dedupe"),
     )
+
+
+class JobRun(Base):
+    """Ledger of scheduled ticks; one row per (job kind, period)."""
+
+    __tablename__ = "job_runs"
+
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    period: Mapped[str] = mapped_column(String(20), nullable=False)
+    ran_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    detail: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)

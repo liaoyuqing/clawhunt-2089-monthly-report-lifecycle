@@ -7,13 +7,18 @@ from sqlalchemy import create_engine, inspect
 from app.db import ensure_sqlite_directory
 
 
-def test_migration_creates_the_three_tables():
+def test_migration_creates_the_four_tables():
     url = os.environ["DATABASE_URL"]
     ensure_sqlite_directory(url)
     engine = create_engine(url, future=True)
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    assert {"monthly_reports", "report_revisions", "notification_outbox"} <= tables
+    assert {
+        "monthly_reports",
+        "report_revisions",
+        "notification_outbox",
+        "job_runs",
+    } <= tables
     columns = {column["name"] for column in inspector.get_columns("monthly_reports")}
     assert {
         "id",

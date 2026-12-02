@@ -28,11 +28,16 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Injectable current time in ISO 8601, for example 2026-12-02T09:00:00+08:00.",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Run generation even outside the 09:00 window, e.g. an operational replay.",
+    )
     args = parser.parse_args(argv)
     now = parse_now(args.now)
     session = get_session_factory()()
     try:
-        result = run_due(session, now)
+        result = run_due(session, now, force=args.force)
     finally:
         session.close()
     print(json.dumps(result, ensure_ascii=False, indent=2))
